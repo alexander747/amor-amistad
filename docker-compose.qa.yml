@@ -1,0 +1,83 @@
+name: latido-qa
+
+# Pila de QA de Latido: web (Next.js) + postgres aislados.
+# Dominio: qa.amor.uniongloss.com -> latido-qa-web:3000 (alias en la red del Caddy compartido).
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: latido-qa-web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - TZ=America/Bogota
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - DATABASE_URL=postgres://latido:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db:5432/latido
+      - NEXT_PUBLIC_BASE_URL=${NEXT_PUBLIC_BASE_URL:?define NEXT_PUBLIC_BASE_URL}
+      - NEXT_PUBLIC_BRAND_NAME=${NEXT_PUBLIC_BRAND_NAME:-Latido QA}
+      - NEXT_PUBLIC_MP_CHECKOUT_URL=${NEXT_PUBLIC_MP_CHECKOUT_URL:-}
+      - NEXT_PUBLIC_META_PIXEL_ID=${NEXT_PUBLIC_META_PIXEL_ID:-}
+      - MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}
+      - MP_PUBLIC_KEY=${MP_PUBLIC_KEY:-}
+      - MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}
+      - TALLY_FORM_URL=${TALLY_FORM_URL:-}
+      - TALLY_WEBHOOK_SECRET=${TALLY_WEBHOOK_SECRET:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - LATIDO_ADMIN_SECRET=${LATIDO_ADMIN_SECRET:-}
+      - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
+      - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:-}
+      - R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:-}
+      - R2_BUCKET=${R2_BUCKET:-latido}
+      - R2_PUBLIC_BASE_URL=${R2_PUBLIC_BASE_URL:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - MAIL_FROM=${MAIL_FROM:-Latido <hola@uniongloss.com>}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - DEEPSEEK_BASE_URL=${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      - DEEPSEEK_MODEL=${DEEPSEEK_MODEL:-deepseek-flash}
+      - INTAKE_SHARED_SECRET=${INTAKE_SHARED_SECRET:-}
+      - ANALYTICS_SALT=${ANALYTICS_SALT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      interna: {}
+      proxy:
+        aliases:
+          - latido-qa-web
+
+  db:
+    image: postgres:16-alpine
+    container_name: latido-qa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: latido
+      POSTGRES_USER: latido
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
+      TZ: America/Bogota
+    volumes:
+      - pg_data_qa:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U latido"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - interna
+
+volumes:
+  pg_data_qa:
+    name: latido_qa_pg_data
+
+networks:
+  interna:
+    driver: bridge
+  proxy:
+    name: ${RED_PROXY:-sistema-salon-belleza-gloss_posfinal-network}
+    external: true
