@@ -15,7 +15,7 @@ name: Deploy to VPS
 
 on:
   push:
-    branches: [produccion]
+    branches: [main, qa]
   workflow_dispatch: # permitir deploy manual desde GitHub
 
 jobs:
