@@ -4,7 +4,7 @@ name: latido-qa
 # Dominio: qa.amor.uniongloss.com -> latido-qa-web:3000 (alias en la red del Caddy compartido).
 
 services:
-  web:
+  latido-qa-web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
