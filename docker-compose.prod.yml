@@ -25,8 +25,10 @@ services:
       db:
         condition: service_healthy
     networks:
-      - latido-internal
-      - posfinal
+      latido-internal: {}
+      posfinal:
+        aliases:
+          - latido-web
 
   db:
     image: postgres:16-alpine
@@ -46,12 +48,16 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - latido-internal
+      latido-internal: {}
       # n8n (posfinal-n8n) vive en esta red y necesita alcanzar latido-db:5432.
-      - posfinal
+      posfinal:
+        aliases:
+          - latido-db
 
 volumes:
   pg_data:
+    external: true
+    name: latido_pg_data
 
 networks:
   latido-internal:
